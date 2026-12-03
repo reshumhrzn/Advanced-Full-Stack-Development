@@ -5,10 +5,15 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use App\Models\Course;
 
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
+    public function courses()
+{
+    return $this->hasMany(Course::class);
+}
 
     protected $fillable = [
         'name',
