@@ -7,11 +7,9 @@ use Illuminate\Validation\Rule;
 class StudentController extends Controller
 {
     public function index()
-    {
-        return view('student.list', [
-            'students' => Student::all(),
-        ]);
-    }
+{
+    return view('students.index');
+}
     public function create()
     {
         return view('student.create');
@@ -59,4 +57,56 @@ class StudentController extends Controller
             'date_of_birth' => 'nullable|date',
         ];
     }
+
+    public function data(Request $request)
+{
+    // Get search term
+    $search = $request->input('search', '');
+
+    // Get requested page
+    $page = max(1, (int) $request->input('page', 1));
+
+    // Set students per page
+    $perPage = 10;
+
+    // Create student query
+    $query = Student::query();
+
+    // Apply search condition
+    if ($search != '') {
+
+        $query->where(function ($q) use ($search) {
+
+            $q->where('name', 'like', '%' . $search . '%')
+              ->orWhere('email', 'like', '%' . $search . '%')
+              ->orWhere('phone', 'like', '%' . $search . '%');
+
+        });
+
+    }
+
+    // Get total matching students
+    $total = (clone $query)->count();
+
+    // Calculate last page
+    $lastPage = max(1, ceil($total / $perPage));
+
+    // Retrieve students for current page
+    $students = $query
+        ->latest()
+        ->skip(($page - 1) * $perPage)
+        ->take($perPage)
+        ->get();
+
+    // Return JSON response
+    return response()->json([
+
+        'students' => $students,
+
+        'current_page' => $page,
+
+        'last_page' => $lastPage
+
+    ]);
+}
 }

@@ -3,6 +3,17 @@
     <h1>Courses</h1>
 
     <a href="{{ route('courses.create') }}" class="btn">Create Course</a>
+    <div class="form-group">
+
+    <label for="course-search">Search Courses</label>
+
+    <input
+        type="search"
+        id="course-search"
+        placeholder="Search by course name..."
+    >
+
+</div>
 
     <table>
         <thead>
@@ -17,7 +28,7 @@
             </tr>
         </thead>
 
-        <tbody>
+        <tbody id="course-results">
             @forelse($courses as $course)
                 <tr>
                     <td>{{ $course->id }}</td>
@@ -42,5 +53,165 @@
             @endforelse
         </tbody>
     </table>
+
+    <script>
+
+    const searchInput = document.querySelector('#course-search');
+
+    const courseResults = document.querySelector('#course-results');
+
+    let courseController = null;
+
+    async function searchCourses(search) {
+
+        // Abort previous request
+        if (courseController) {
+            courseController.abort();
+        }
+
+        // Create new controller
+        courseController = new AbortController();
+
+        // Build search URL
+        const params = new URLSearchParams({
+            search: search
+        });
+
+        const url = `{{ route('courses.search') }}?${params}`;
+
+        try {
+
+            // Send Fetch request
+            const response = await fetch(url, {
+                signal: courseController.signal
+            });
+
+            // Check response
+            if (!response.ok) {
+                throw new Error('Failed to search courses');
+            }
+
+            // Convert response to JSON
+            const courses = await response.json();
+
+            // Clear previous results
+            courseResults.innerHTML = '';
+
+            // Display message if no courses found
+            if (courses.length === 0) {
+
+                courseResults.innerHTML = `
+                    <tr>
+                        <td colspan="6">No courses found.</td>
+                    </tr>
+                `;
+
+                return;
+            }
+
+            // Display matching courses
+            courses.forEach(course => {
+
+                courseResults.innerHTML += buildTableRow(course);
+
+            });
+
+        } catch (error) {
+
+            // Ignore cancelled requests
+            if (error.name === 'AbortError') {
+                return;
+            }
+
+            console.error(error);
+
+            courseResults.innerHTML = `
+                <tr>
+                    <td colspan="6">Something went wrong.</td>
+                </tr>
+            `;
+
+        }
+
+    }
+
+
+    // Build HTML row for each course
+    function buildTableRow(course) {
+
+        const csrfToken = document.querySelector(
+            'meta[name="csrf-token"]'
+        )?.getAttribute('content');
+
+        return `
+
+            <tr>
+
+                <td>${course.id}</td>
+
+                <td>${course.name}</td>
+
+                <td>${course.duration}</td>
+
+                <td>Rs. ${Number(course.fee).toFixed(2)}</td>
+
+                <td>${course.difficulty}</td>
+
+                <td>
+
+                    <a href="/courses/${course.id}">View</a>
+
+                    <a href="/courses/${course.id}/edit">Edit</a>
+
+                    <form
+                        action="/courses/${course.id}"
+                        method="POST"
+                        class="inline-form"
+                        onsubmit="return confirm('Are you sure you want to delete this record?')"
+                    >
+
+                        <input
+                            type="hidden"
+                            name="_token"
+                            value="${csrfToken}"
+                        >
+
+                        <input
+                            type="hidden"
+                            name="_method"
+                            value="DELETE"
+                        >
+
+                        <button type="submit">Delete</button>
+
+                    </form>
+
+                </td>
+
+            </tr>
+
+        `;
+
+    }
+
+
+    // Debouncing
+    let searchTimeout;
+
+    searchInput.addEventListener('input', function() {
+
+        // Cancel previous timeout
+        clearTimeout(searchTimeout);
+
+        // Wait before searching
+        searchTimeout = setTimeout(() => {
+
+            searchCourses(this.value);
+
+        }, 300);
+
+    });
+
+</script>
 
 </x-layouts.app>
