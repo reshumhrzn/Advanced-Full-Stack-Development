@@ -91,4 +91,27 @@ class CourseController extends Controller
             'is_active'   => 'boolean',
         ];
     }
+
+    public function search(Request $request)
+{
+    // Get the search term
+    $search = $request->input('search', '');
+
+    // Get the logged-in user
+    $user = auth()->user();
+
+    // Build the query based on user role
+    $query = $user->is_admin
+        ? Course::query()
+        : $user->courses();
+
+    // Search courses by name
+    $query->where('name', 'like', '%' . $search . '%');
+
+    // Get matching courses
+    $courses = $query->latest()->get();
+
+    // Return courses as JSON
+    return response()->json($courses);
+}
 }

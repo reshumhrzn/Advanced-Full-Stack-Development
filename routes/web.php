@@ -1,6 +1,9 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Http\Request;
+
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\StudentController;
@@ -31,9 +34,35 @@ Route::middleware('guest')->group(function () {
 // Authenticated routes
 Route::middleware('auth')->group(function () {
 
-    Route::post('/logout', [AuthController::class, 'logout'])
-        ->name('logout');
+    // Logout route
+    Route::post('/logout', function (Request $request) {
 
+        Auth::logout();
+
+        $request->session()->invalidate();
+
+        $request->session()->regenerateToken();
+
+        return redirect('/login');
+
+    })->name('logout');
+
+
+    // Course search route
+    Route::get(
+        'courses/search',
+        [CourseController::class, 'search']
+    )->name('courses.search');
+
+
+    // Student data route
+    Route::get(
+        'students/data',
+        [StudentController::class, 'data']
+    )->name('students.data');
+
+
+    // Resource routes
     Route::resource('courses', CourseController::class);
 
     Route::resource('students', StudentController::class);
